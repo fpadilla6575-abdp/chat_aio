@@ -1,0 +1,378 @@
+<title>Bandeja de conversaciones — Asistente AIO</title>
+<meta name="description" content="Mockup: panel para que la empresa contratante lea y clasifique las conversaciones del chat web del asistente.">
+
+<style>
+  :root{
+    --canvas:#E9EAEF;
+    --surface:#FFFFFF;
+    --surface-2:#F4F5F8;
+    --line:#DEDFE6;
+    --line-soft:#EAEBF0;
+    --ink:#16130F;
+    --ink-2:#52555E;
+    --ink-3:#878B95;
+    --brand:#001933;
+    --brand-deep:#001933;
+    --brand-tint:#E6EBF1;
+    --ok:#157F4B;     --ok-tint:#E4F3EA;
+    --warn:#A9690A;   --warn-tint:#FBEFD9;
+    --cold:#3A4250;   --cold-tint:#E9EBEF;
+    --mono:ui-monospace,"Cascadia Code","Cascadia Mono",Consolas,"SFMono-Regular",monospace;
+    --sans:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+    --shadow:0 1px 2px rgba(20,16,12,.05),0 8px 24px -16px rgba(20,16,12,.28);
+  }
+
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:var(--canvas);color:var(--ink);
+    font-family:var(--sans);font-size:15px;line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  .mono{font-family:var(--mono)}
+
+  /* ---------- shell ---------- */
+  .app{max-width:1320px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+
+  .topbar{
+    display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+    padding:16px 26px;border-bottom:1px solid var(--line);
+    background:var(--surface);position:sticky;top:0;z-index:5;
+  }
+  .brand{display:flex;align-items:center;gap:11px;font-weight:800;letter-spacing:-.02em;font-size:18px}
+  .brand .mark{
+    width:30px;height:30px;border-radius:8px;display:grid;place-items:center;
+    background:var(--brand);color:#fff;font-weight:900;font-size:13px;letter-spacing:-.04em;
+    box-shadow:inset 0 0 0 2px rgba(255,255,255,.18);
+  }
+  .brand .sub{color:var(--ink-3);font-weight:600;font-size:11px;letter-spacing:.14em;text-transform:uppercase;border-left:1px solid var(--line);padding-left:11px;margin-left:2px}
+  .topbar .spacer{flex:1}
+
+  .tenant{
+    display:flex;align-items:center;gap:9px;background:var(--surface-2);
+    border:1px solid var(--line);border-radius:10px;padding:7px 12px 7px 11px;
+  }
+  .tenant label{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);font-weight:700}
+  .tenant select{
+    border:0;background:transparent;font-family:var(--sans);font-size:14px;font-weight:700;
+    color:var(--ink);cursor:pointer;outline:none;
+  }
+  .daterange{
+    font-family:var(--mono);font-size:12px;color:var(--ink-2);
+    background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;
+  }
+
+  /* ---------- two-pane ---------- */
+  .layout{flex:1;display:grid;grid-template-columns:386px 1fr;min-height:0}
+
+  /* ---- list pane ---- */
+  .list-pane{
+    border-right:1px solid var(--line);background:var(--surface);
+    display:flex;flex-direction:column;min-height:0;
+  }
+  .filters{padding:16px 18px 14px;border-bottom:1px solid var(--line-soft)}
+  .search{
+    display:flex;align-items:center;gap:9px;background:var(--surface-2);
+    border:1px solid var(--line);border-radius:10px;padding:9px 12px;
+  }
+  .search svg{flex:none;color:var(--ink-3)}
+  .search input{border:0;background:transparent;outline:none;width:100%;font-family:var(--sans);font-size:14px;color:var(--ink)}
+  .search input::placeholder{color:var(--ink-3)}
+
+  .filter-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:13px}
+  .filter-label{
+    width:100%;font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--ink-3);font-weight:700;margin-bottom:1px;
+  }
+  .chip{
+    font-family:var(--mono);font-size:11.5px;line-height:1;
+    border:1px solid var(--line);background:var(--surface);color:var(--ink-2);
+    padding:6px 9px;border-radius:999px;cursor:pointer;white-space:nowrap;
+    display:inline-flex;align-items:center;gap:6px;transition:.12s;
+  }
+  .chip .dot{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.85}
+  .chip:hover{border-color:var(--ink-3)}
+  .chip[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+  .listhead{
+    display:flex;justify-content:space-between;align-items:baseline;
+    padding:13px 18px 9px;color:var(--ink-3);
+  }
+  .listhead b{color:var(--ink);font-size:13px}
+  .listhead .count{font-family:var(--mono);font-size:11px}
+
+  .conv-list{list-style:none;margin:0;padding:0 10px 18px;overflow-y:auto;flex:1;min-height:0}
+  .conv{
+    position:relative;display:block;width:100%;text-align:left;cursor:pointer;
+    border:1px solid transparent;border-radius:13px;padding:13px 14px 13px 16px;
+    background:transparent;font-family:inherit;color:inherit;margin-top:3px;transition:.12s;
+  }
+  .conv:hover{background:var(--surface-2)}
+  .conv[aria-current="true"]{background:var(--brand-tint);border-color:#C5CFDC}
+  .conv[aria-current="true"]::before{
+    content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:3px;background:var(--brand);
+  }
+  .conv .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .conv .who{font-weight:700;font-size:13.5px;letter-spacing:-.01em}
+  .conv .time{font-family:var(--mono);font-size:10.5px;color:var(--ink-3);flex:none}
+  .conv .snippet{color:var(--ink-2);font-size:12.5px;margin:5px 0 9px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .conv .meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+
+  .tag{font-family:var(--mono);font-size:10px;line-height:1;padding:4px 7px;border-radius:6px;display:inline-flex;align-items:center;gap:5px;font-weight:600}
+  .tag .dot{width:6px;height:6px;border-radius:50%}
+  .tag.intent{background:var(--cold-tint);color:var(--cold)}
+  .turns{font-family:var(--mono);font-size:10.5px;color:var(--ink-3);margin-left:auto}
+
+  .badge{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.02em;padding:4px 8px;border-radius:6px;display:inline-flex;align-items:center;gap:5px;text-transform:uppercase}
+  .badge.ok{background:var(--ok-tint);color:var(--ok)}
+  .badge.warn{background:var(--warn-tint);color:var(--warn)}
+  .badge.cold{background:var(--cold-tint);color:var(--cold)}
+  .badge .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+
+  /* ---- detail pane ---- */
+  .detail-pane{display:flex;flex-direction:column;min-height:0;background:var(--canvas)}
+  .conv-head{
+    background:var(--surface);border-bottom:1px solid var(--line);padding:20px 28px 18px;
+  }
+  .conv-head .row1{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .conv-head h1{font-size:19px;letter-spacing:-.02em;margin:0;font-weight:800}
+  .sid{font-family:var(--mono);font-size:11px;color:var(--ink-3);background:var(--surface-2);border:1px solid var(--line);padding:4px 8px;border-radius:7px}
+  .conv-head .facts{display:flex;flex-wrap:wrap;gap:18px;margin-top:13px;font-family:var(--mono);font-size:11.5px;color:var(--ink-2)}
+  .conv-head .facts b{color:var(--ink);font-weight:700}
+  .conv-head .facts .k{color:var(--ink-3);display:block;font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;margin-bottom:3px}
+
+  .auto-panel{
+    margin-top:16px;border:1px dashed #B6C2D2;background:linear-gradient(180deg,#fff,#FAFBFD);
+    border-radius:12px;padding:13px 15px;
+  }
+  .auto-panel .ttl{display:flex;align-items:center;gap:7px;font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--brand-deep);font-weight:800;margin-bottom:9px}
+  .auto-panel .ttl .spark{width:14px;height:14px;color:var(--brand)}
+  .auto-grid{display:flex;flex-wrap:wrap;gap:10px}
+  .auto-item{display:flex;flex-direction:column;gap:6px}
+  .auto-item .k{font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-3);font-weight:700}
+
+  .thread{overflow-y:auto;flex:1;min-height:0;padding:24px 28px 40px;display:flex;flex-direction:column;gap:4px}
+  .day{align-self:center;font-family:var(--mono);font-size:10.5px;color:var(--ink-3);background:var(--surface);border:1px solid var(--line);padding:4px 11px;border-radius:999px;margin:6px 0 12px}
+  .msg{max-width:74%;display:flex;flex-direction:column;gap:5px;margin-bottom:14px}
+  .msg .lbl{font-family:var(--mono);font-size:10px;letter-spacing:.04em;color:var(--ink-3);display:flex;gap:8px;align-items:center}
+  .bubble{padding:12px 15px;border-radius:15px;font-size:14.5px;line-height:1.55;white-space:pre-wrap;box-shadow:var(--shadow)}
+  .msg.user{align-self:flex-start;align-items:flex-start}
+  .msg.user .bubble{background:var(--surface);border:1px solid var(--line);border-top-left-radius:5px;color:var(--ink)}
+  .msg.bot{align-self:flex-end;align-items:flex-end}
+  .msg.bot .lbl{color:var(--brand-deep)}
+  .msg.bot .bubble{background:var(--brand);color:#fff;border-top-right-radius:5px}
+  .msg.bot .bubble a{color:#fff;text-decoration:underline;text-underline-offset:2px}
+  .msg.bot .bubble.flag{background:#fff;color:var(--ink);border:1px solid #C5CFDC;border-left:3px solid var(--brand)}
+  .flag-note{font-family:var(--mono);font-size:10px;color:var(--brand-deep);display:flex;align-items:center;gap:6px}
+
+  .empty{display:grid;place-items:center;flex:1;color:var(--ink-3);text-align:center;padding:40px}
+  .empty .mono{font-size:12px;margin-top:8px}
+
+  /* mobile */
+  .back-btn{display:none}
+  @media(max-width:860px){
+    .layout{grid-template-columns:1fr}
+    .detail-pane{display:none}
+    .app[data-view="detail"] .list-pane{display:none}
+    .app[data-view="detail"] .detail-pane{display:flex}
+    .back-btn{display:inline-flex;align-items:center;gap:7px;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:7px 11px;font-family:var(--mono);font-size:12px;cursor:pointer;margin-bottom:14px}
+    .msg{max-width:88%}
+    .topbar{padding:13px 16px}
+    .conv-head,.thread{padding-left:16px;padding-right:16px}
+  }
+</style>
+
+<div class="app" id="app" data-view="list">
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark">AIO</span>
+      Asistente
+      <span class="sub">Bandeja de conversaciones</span>
+    </div>
+    <div class="spacer"></div>
+    <div class="tenant">
+      <label for="tenant">Cuenta</label>
+      <select id="tenant">
+        <option>AIO · Tarjetas virtuales</option>
+        <option>Demo Cliente B</option>
+        <option>Demo Cliente C</option>
+      </select>
+    </div>
+    <div class="daterange">01–30 jun 2026</div>
+  </header>
+
+  <div class="layout">
+    <!-- LIST -->
+    <aside class="list-pane">
+      <div class="filters">
+        <div class="search">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+          <input type="text" placeholder="Buscar en mensajes…" aria-label="Buscar">
+        </div>
+        <div class="filter-row">
+          <span class="filter-label">Intención</span>
+          <button class="chip" aria-pressed="false">Todas</button>
+          <button class="chip" aria-pressed="false"><span class="dot" style="color:#3A4250"></span>Producto</button>
+          <button class="chip" aria-pressed="false"><span class="dot" style="color:#A9690A"></span>Precios</button>
+          <button class="chip" aria-pressed="false"><span class="dot" style="color:#001933"></span>Crear AIO</button>
+          <button class="chip" aria-pressed="false"><span class="dot" style="color:#7A5AF8"></span>Soporte</button>
+          <button class="chip" aria-pressed="false"><span class="dot" style="color:#157F4B"></span>Ventas</button>
+        </div>
+        <div class="filter-row">
+          <span class="filter-label">Resultado</span>
+          <button class="chip" aria-pressed="false">Resueltas</button>
+          <button class="chip" aria-pressed="false">Escaladas</button>
+          <button class="chip" aria-pressed="false">Sin resolver</button>
+          <button class="chip" aria-pressed="false">Para revisar</button>
+        </div>
+      </div>
+      <div class="listhead"><b>Conversaciones</b><span class="count" id="count">6 · jun 2026</span></div>
+      <ul class="conv-list" id="conv-list"></ul>
+    </aside>
+
+    <!-- DETAIL -->
+    <section class="detail-pane" id="detail">
+      <div class="empty" id="empty">
+        <div>
+          <strong>Selecciona una conversación</strong>
+          <div class="mono">← elige un hilo de la lista para leerlo</div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+const INTENTS={
+  producto:{name:"Información de producto",color:"#3A4250",tint:"#E9EBEF"},
+  precios:{name:"Precios y planes",color:"#A9690A",tint:"#FBEFD9"},
+  crear:{name:"Crear una AIO",color:"#001933",tint:"#E6EBF1"},
+  soporte:{name:"Soporte técnico",color:"#7A5AF8",tint:"#EEEBFD"},
+  ventas:{name:"Ventas / contacto",color:"#157F4B",tint:"#E4F3EA"},
+  caso:{name:"Caso de uso",color:"#1E6BB8",tint:"#E5EFF8"}
+};
+const OUT={
+  ok:{cls:"ok",label:"Resuelta"},
+  warn:{cls:"warn",label:"Escalada"},
+  cold:{cls:"cold",label:"Sin resolver"}
+};
+
+const DATA=[
+  {id:"a3f1",who:"Sesión #4821",time:"14:32",day:"Hoy · 30 jun",sid:"sess_a3f1c9 · web",turns:4,dur:"2 min 10 s",
+   intent:["producto","crear"],outcome:"ok",sentiment:"Positivo",summary:"Pregunta qué es una AIO y cómo empezar; el asistente explica y comparte el enlace de creación.",
+   msgs:[
+     {r:"user",t:"Hola, vi un anuncio de AIO pero no entendí bien qué es 👀"},
+     {r:"bot",t:"¡Hola! 😊 Una AIO es tu tarjeta digital todo-en-uno: reúne tus enlaces, redes, catálogo y contacto en un solo lugar que compartes con un toque. Ideal para que tus clientes te encuentren rápido. ¿Te muestro un ejemplo?"},
+     {r:"user",t:"Sí porfa, y cómo hago la mía"},
+     {r:"bot",t:"Aquí un ejemplo en vivo: https://aiogm.com/ms/AIO/AIO 🎴\nY para crear la tuya empieza aquí 👉 https://aiogm.com/ms/intermedia?tvid=410008383 ¡Te toma menos de 5 minutos!"}
+   ]},
+  {id:"b7c2",who:"Sesión #4820",time:"13:58",day:"Hoy · 30 jun",sid:"sess_b7c2e1 · web",turns:3,dur:"1 min 40 s",
+   intent:["precios"],outcome:"warn",sentiment:"Neutral",summary:"Solicita precios y planes; el asistente deriva al equipo de ventas por correo.",
+   msgs:[
+     {r:"user",t:"¿Cuánto cuesta tener una AIO al mes?"},
+     {r:"bot",t:"¡Buena pregunta! Manejamos distintos planes según lo que necesites. Para darte la cotización exacta y promociones vigentes, escríbele a nuestro equipo de ventas a hola@aiogm.com 📩 ¿Te ayudo con algo más mientras tanto?"},
+     {r:"user",t:"No, gracias"}
+   ]},
+  {id:"c5d9",who:"Sesión #4818",time:"12:14",day:"Hoy · 30 jun",sid:"sess_c5d9a0 · web",turns:6,dur:"4 min 02 s",
+   intent:["crear","soporte"],outcome:"ok",sentiment:"Positivo",summary:"Acompañamiento paso a paso para crear la AIO y subir el logo.",
+   msgs:[
+     {r:"user",t:"Ya entré al link de crear pero no sé por dónde empezar"},
+     {r:"bot",t:"¡Tranqui, te guío! Primero ponle nombre a tu AIO y sube tu logo. Luego agregas tus enlaces (WhatsApp, redes, catálogo). ¿Ya tienes tu logo a la mano? 🖼️"},
+     {r:"user",t:"sí lo tengo en png"},
+     {r:"bot",t:"¡Perfecto! Súbelo en la sección de imagen de perfil. Te recomiendo uno cuadrado para que se vea nítido. ¿Qué enlaces quieres mostrar primero?"},
+     {r:"user",t:"whatsapp y mi instagram"},
+     {r:"bot",t:"Genial 🙌 Agrégalos como botones, ordénalos arrastrando y listo. Cuando guardes, tu AIO queda lista para compartir. ¡Quedó increíble!"}
+   ]},
+  {id:"d1e4",who:"Sesión #4815",time:"11:07",day:"Hoy · 30 jun",sid:"sess_d1e4b7 · web",turns:3,dur:"2 min 55 s",
+   intent:["soporte"],outcome:"warn",sentiment:"Negativo",flag:true,summary:"El enlace de la AIO no carga; el asistente no resuelve y deriva a soporte por correo.",
+   msgs:[
+     {r:"user",t:"mi AIO no abre, me sale error a los clientes 😡"},
+     {r:"bot",t:"Lamento el inconveniente 🙏 Para revisarlo a fondo necesito que el equipo técnico vea tu cuenta. Escríbenos a hola@aiogm.com con tu enlace y una captura del error y lo resolvemos lo antes posible.",flag:true},
+     {r:"user",t:"ok pero necesito que sea rápido, pierdo ventas"}
+   ]},
+  {id:"e8a1",who:"Sesión #4812",time:"10:21",day:"Hoy · 30 jun",sid:"sess_e8a1f3 · web",turns:2,dur:"0 min 48 s",
+   intent:["producto"],outcome:"ok",sentiment:"Positivo",summary:"Pide ver un ejemplo de AIO; el asistente comparte el enlace de muestra.",
+   msgs:[
+     {r:"user",t:"¿Me puedes mandar un ejemplo de cómo se ve?"},
+     {r:"bot",t:"¡Claro! Mira este 👉 https://aiogm.com/ms/AIO/AIO ✨ Así de fácil se ve la tuya. ¿Quieres crear una?"}
+   ]},
+  {id:"f2b6",who:"Sesión #4809",time:"09:03",day:"Ayer · 29 jun",sid:"sess_f2b6d4 · web",turns:2,dur:"abandonada",
+   intent:["caso"],outcome:"cold",sentiment:"Neutral",summary:"Consulta si sirve para un restaurante; el usuario no continuó tras la respuesta.",
+   msgs:[
+     {r:"user",t:"sirve para un restaurante? para el menú y reservaciones"},
+     {r:"bot",t:"¡Totalmente! 🍽️ Puedes poner tu menú, botón de reservación, WhatsApp y ubicación en una sola AIO. ¿Quieres que te muestre un ejemplo para restaurantes?"}
+   ]}
+];
+
+const listEl=document.getElementById('conv-list');
+const detailEl=document.getElementById('detail');
+const appEl=document.getElementById('app');
+
+function tagsHTML(intents){
+  return intents.slice(0,2).map(k=>{
+    const i=INTENTS[k];
+    return `<span class="tag intent" style="background:${i.tint};color:${i.color}"><span class="dot" style="background:${i.color}"></span>${i.name.split(' ')[0]}${i.name.includes('Crear')?' AIO':''}</span>`;
+  }).join('');
+}
+
+function renderList(){
+  listEl.innerHTML=DATA.map(c=>{
+    const o=OUT[c.outcome];
+    const last=c.msgs[c.msgs.length-1];
+    return `<li><button class="conv" data-id="${c.id}" ${c.flag?'':''}>
+      <div class="top"><span class="who">${c.who}</span><span class="time">${c.time}</span></div>
+      <div class="snippet">${last.t}</div>
+      <div class="meta">
+        ${tagsHTML(c.intent)}
+        <span class="badge ${o.cls}"><span class="dot"></span>${o.label}</span>
+        <span class="turns">${c.turns} turnos</span>
+      </div>
+    </button></li>`;
+  }).join('');
+  [...listEl.querySelectorAll('.conv')].forEach(b=>b.addEventListener('click',()=>open(b.dataset.id)));
+}
+
+function open(id){
+  const c=DATA.find(x=>x.id===id);
+  [...listEl.querySelectorAll('.conv')].forEach(b=>b.setAttribute('aria-current',b.dataset.id===id));
+  const o=OUT[c.outcome];
+  const intentChips=c.intent.map(k=>{const i=INTENTS[k];return `<span class="tag intent" style="background:${i.tint};color:${i.color}"><span class="dot" style="background:${i.color}"></span>${i.name}</span>`}).join(' ');
+  const thread=c.msgs.map(m=>{
+    const link=t=>t.replace(/(https?:\/\/[^\s]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');
+    if(m.r==="user"){
+      return `<div class="msg user"><span class="lbl">USUARIO FINAL · ${c.time}</span><div class="bubble">${m.t}</div></div>`;
+    }
+    return `<div class="msg bot"><span class="lbl">ASISTENTE AIO · ${c.time}</span><div class="bubble${m.flag?' flag':''}">${link(m.t)}</div>${m.flag?'<span class="flag-note">⚑ Derivó a hola@aiogm.com — marcada para revisión</span>':''}</div>`;
+  }).join('');
+
+  detailEl.innerHTML=`
+    <div class="conv-head">
+      <button class="back-btn" onclick="document.getElementById('app').dataset.view='list'">← Volver</button>
+      <div class="row1">
+        <h1>${c.who}</h1>
+        <span class="sid mono">${c.sid}</span>
+        <span class="badge ${o.cls}" style="margin-left:auto"><span class="dot"></span>${o.label}</span>
+      </div>
+      <div class="facts">
+        <span><span class="k">Inicio</span><b>${c.day}, ${c.time}</b></span>
+        <span><span class="k">Duración</span><b>${c.dur}</b></span>
+        <span><span class="k">Turnos</span><b>${c.turns}</b></span>
+        <span><span class="k">Sentimiento</span><b>${c.sentiment}</b></span>
+      </div>
+      <div class="auto-panel">
+        <div class="ttl"><svg class="spark" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8z"/></svg>Clasificación automática</div>
+        <div class="auto-grid">
+          <div class="auto-item"><span class="k">Intención detectada</span><div>${intentChips}</div></div>
+          <div class="auto-item"><span class="k">Resumen</span><div style="font-size:13px;color:var(--ink-2);max-width:560px">${c.summary}</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="thread">
+      <div class="day">${c.day}</div>
+      ${thread}
+    </div>`;
+  appEl.dataset.view='detail';
+}
+
+renderList();
+open('a3f1');
+</script>
